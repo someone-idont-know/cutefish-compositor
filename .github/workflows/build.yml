@@ -8,7 +8,59 @@ on:
 
 jobs:
   build:
-    uses: cutefishos/.github/.github/workflows/build.yml@main
-    with:
-      dependencies: icons cutefish-toolkit cutefish-framework
-      packages: xwayland sound-theme-freedesktop python3-gi gir1.2-gtk-3.0 gtk-3-examples
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates git curl cmake ninja-build clang build-essential pkg-config python3 \
+            libwayland-dev wayland-protocols libegl-dev libgles-dev libxkbcommon-dev libsystemd-dev \
+            libfontconfig-dev libfreetype-dev libharfbuzz-dev libicu-dev \
+            libpng-dev libjpeg-dev zlib1g-dev libexpat1-dev \
+            libwebp-dev libtiff-dev libheif-dev libjxl-dev \
+            libpipewire-0.3-dev libspa-0.2-dev libgtest-dev \
+            liblcms2-dev libopenjp2-7-dev libhwy-dev libabsl-dev \
+            libseat-dev libdrm-dev libgbm-dev libinput-dev libudev-dev libpam0g-dev \
+            libxcb1-dev libxcb-composite0-dev libxcb-xfixes0-dev libxcb-shape0-dev libxcb-sync-dev \
+            xwayland sound-theme-freedesktop
+
+      - name: Checkout cutefish-compositor
+        uses: actions/checkout@v4
+        with:
+          path: cutefish-compositor
+
+      - name: Checkout cutefish-toolkit fork
+        uses: actions/checkout@v4
+        with:
+          repository: someone-idont-know/cutefish-toolkit
+          path: cutefish-toolkit
+
+      - name: Checkout cutefish-framework fork
+        uses: actions/checkout@v4
+        with:
+          repository: someone-idont-know/cutefish-framework
+          path: cutefish-framework
+
+      - name: Build and install cutefish-toolkit
+        run: |
+          cd cutefish-toolkit
+          scripts/fetch-skia.sh
+          cmake -B build -G Ninja -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF
+          ninja -C build
+          ninja -C build install
+
+      - name: Build and install cutefish-framework
+        run: |
+          cd cutefish-framework
+          scripts/fetch-pdfium.sh
+          cmake -B build -G Ninja -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF
+          ninja -C build
+          ninja -C build install
+
+      - name: Build cutefish-compositor
+        run: |
+          cmake -S cutefish-compositor -B build -G Ninja -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF
+          ninja -C build
