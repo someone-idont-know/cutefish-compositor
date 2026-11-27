@@ -129,14 +129,6 @@ static std::optional<ui::Color> parseHexUiColor(const std::string &hex)
         theme.fontPointSize = m_fontPointSize > 0 ? m_fontPointSize : 9;
         theme.continuousCorners = ui::Theme::current().continuousCorners;
         ui::Theme::setCurrent(theme);
-        if (m_shell) {
-            for (ShellWindow *w : m_shell->windows()) {
-                if (w && w->window())
-                    w->window()->requestPaint();
-                if (w)
-                    w->requestFrame();
-            }
-        }
     }
 
     Shell *m_shell;
