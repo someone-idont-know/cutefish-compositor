@@ -103,6 +103,11 @@ bool FileThemeIcon::isReady(const std::string &name, int size, double scale, std
 
 void FileThemeIcon::paint(ui::Painter &painter)
 {
+    const uint64_t gen = ui::Theme::generation();
+    if (m_generation != gen) {
+        m_generation = gen;
+        requestPaint();
+    }
     std::weak_ptr<bool> alive = m_alive;
     if (!isReady(iconName(), int(sizeHint().width), painter.scale(), [this, alive] {
             if (!alive.expired())
