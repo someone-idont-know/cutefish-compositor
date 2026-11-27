@@ -81,10 +81,51 @@ private:
         m_accentIndex = int(settings.intValue("Appearance/AccentColor", 0));
         m_customAccentColor = settings.stringValue("Appearance/CustomAccentColor", "");
         m_tintedIcons = settings.boolValue("Appearance/TintedIcons", false);
+        m_autoAccent = settings.boolValue("Appearance/AutoAccentFromWallpaper", false);
         if (triggerApply)
             apply();
     }
 
+
+static ui::Color adjustMaterialHsl(ui::Color base, double targetLight, double maxSat, bool forceLight = false)
+{
+    const double r = base.r / 255.0;
+    const double g = base.g / 255.0;
+    const double b = base.b / 255.0;
+    const double maxC = std::max({r, g, b});
+    const double minC = std::min({r, g, b});
+    const double delta = maxC - minC;
+    double l = (maxC + minC) * 0.5;
+    double s = (delta < 1e-6) ? 0.0 : delta / (1.0 - std::fabs(2.0 * l - 1.0));
+    double h = 0.0;
+    if (delta >= 1e-6) {
+        if (maxC == r)
+            h = std::fmod((g - b) / delta, 6.0);
+        else if (maxC == g)
+            h = ((b - r) / delta) + 2.0;
+        else
+            h = ((r - g) / delta) + 4.0;
+        h *= 60.0;
+        if (h < 0.0)
+            h += 360.0;
+    }
+    s = std::min(s, maxSat);
+    l = forceLight ? targetLight : std::min(l, targetLight);
+    const double c = (1.0 - std::fabs(2.0 * l - 1.0)) * s;
+    const double x = c * (1.0 - std::fabs(std::fmod(h / 60.0, 2.0) - 1.0));
+    const double m = l - c * 0.5;
+    double nr = 0.0, ng = 0.0, nb = 0.0;
+    if (h < 60.0) { nr = c; ng = x; }
+    else if (h < 120.0) { nr = x; ng = c; }
+    else if (h < 180.0) { ng = c; nb = x; }
+    else if (h < 240.0) { ng = x; nb = c; }
+    else if (h < 300.0) { nr = x; nb = c; }
+    else { nr = c; nb = x; }
+    const uint32_t rb = uint32_t(std::lround(std::clamp(nr + m, 0.0, 1.0) * 255.0));
+    const uint32_t gb = uint32_t(std::lround(std::clamp(ng + m, 0.0, 1.0) * 255.0));
+    const uint32_t bb = uint32_t(std::lround(std::clamp(nb + m, 0.0, 1.0) * 255.0));
+    return ui::Color::rgb((rb << 16) | (gb << 8) | bb);
+}
 
 static std::optional<ui::Color> parseHexUiColor(const std::string &hex)
 {
@@ -120,15 +161,14 @@ static std::optional<ui::Color> parseHexUiColor(const std::string &hex)
                 : (m_theme ? m_theme->customAccentColor() : std::string());
         const int accent = m_theme ? m_theme->accentColor() : m_accentIndex;
         const size_t colon = customHex.find(':');
-        const std::string uiHex = (colon != std::string::npos) ? customHex.substr(0, colon) : customHex;
-        const std::string iconHex = (colon != std::string::npos) ? customHex.substr(colon + 1) : std::string();
-        if (const auto custom = parseHexUiColor(uiHex)) {{
-            theme.highlight = *custom;
-            if (const auto customIcon = parseHexUiColor(iconHex))
-                theme.iconTint = *customIcon;
-        }} else if (accent >= 0 && accent < int(std::size(kAccents))) {{
+        const std::string rawHex = (colon != std::string::npos) ? customHex.substr(colon + 1) : customHex;
+        const double uiLightCap = dark ? 0.68 : 0.44;
+        if (const auto custom = parseHexUiColor(rawHex)) {
+            theme.highlight = adjustMaterialHsl(*custom, uiLightCap, 0.48, m_autoAccent);
+            theme.iconTint = m_autoAccent ? adjustMaterialHsl(*custom, 0.84, 0.46, true) : *custom;
+        } else if (accent >= 0 && accent < int(std::size(kAccents))) {
             theme.highlight = kAccents[accent];
-        }}
+        }
         theme.tintedIcons = m_tintedIcons || (m_theme && m_theme->tintedIcons());
         theme.iconTheme = m_iconTheme;
         theme.fontFamily = m_fontFamily;
@@ -151,6 +191,7 @@ static std::optional<ui::Color> parseHexUiColor(const std::string &hex)
     int m_accentIndex = 0;
     std::string m_customAccentColor;
     bool m_tintedIcons = false;
+    bool m_autoAccent = false;
 };
 
 Shell::Shell(const ShellEnvironment &environment)
