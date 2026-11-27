@@ -6,6 +6,8 @@ management are designed after Chromium's Exo and Ash. BUILD AT YOUR OWN RISK!
 
 <img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/f6cfe913-40e0-4807-a5db-e48858ba2171" />
 
+<img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/f98b2a6a-6399-46e6-a02c-6a873f2dcee3" />
+
 
 
 
