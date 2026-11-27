@@ -119,10 +119,16 @@ static std::optional<ui::Color> parseHexUiColor(const std::string &hex)
                 ? m_customAccentColor
                 : (m_theme ? m_theme->customAccentColor() : std::string());
         const int accent = m_theme ? m_theme->accentColor() : m_accentIndex;
-        if (const auto custom = parseHexUiColor(customHex))
+        const size_t colon = customHex.find(':');
+        const std::string uiHex = (colon != std::string::npos) ? customHex.substr(0, colon) : customHex;
+        const std::string iconHex = (colon != std::string::npos) ? customHex.substr(colon + 1) : std::string();
+        if (const auto custom = parseHexUiColor(uiHex)) {{
             theme.highlight = *custom;
-        else if (accent >= 0 && accent < int(std::size(kAccents)))
+            if (const auto customIcon = parseHexUiColor(iconHex))
+                theme.iconTint = *customIcon;
+        }} else if (accent >= 0 && accent < int(std::size(kAccents))) {{
             theme.highlight = kAccents[accent];
+        }}
         theme.tintedIcons = m_tintedIcons || (m_theme && m_theme->tintedIcons());
         theme.iconTheme = m_iconTheme;
         theme.fontFamily = m_fontFamily;
