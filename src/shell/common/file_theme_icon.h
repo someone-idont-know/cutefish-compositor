@@ -31,7 +31,6 @@ protected:
 
 private:
     std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
-    uint64_t m_generation = 0;
 };
 
 } // namespace cutefish::shell
