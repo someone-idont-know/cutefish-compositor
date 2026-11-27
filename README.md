@@ -1,10 +1,11 @@
-# Cutefish Compositor
+# Cutefish Compositor (With custom accent colors and icon tint)
 
 The Cutefish Wayland compositor, with window management, the desktop shell,
 the lock screen and Xwayland in one process. Its Wayland server and window
 management are designed after Chromium's Exo and Ash.
 
-<img src="screenshots/desktop.jpg" alt="Cutefish desktop" width="1080">
+<img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/4cfffbf1-6143-456b-bd07-14767ef53d0f" />
+
 
 ## Dependencies
 
